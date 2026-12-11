@@ -280,6 +280,13 @@ textarea.input{padding:10px 12px;min-height:92px;resize:vertical}
 
 .sp3{grid-column:span 3}.sp4{grid-column:span 4}.sp6{grid-column:span 6}
 .field>.fhint{text-transform:none;letter-spacing:0;font-weight:400;font-size:.8rem}
+.geo-field{position:relative}
+.geo-results{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 4px);max-height:240px;overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+.geo-results:empty{display:none}
+.geo-result{display:block;width:100%;padding:10px 12px;border:0;border-bottom:1px solid var(--line);background:var(--surface);text-align:left;color:var(--fg);font-size:.9rem}
+.geo-result:last-child{border-bottom:0}
+.geo-result:hover{background:var(--surface-2)}
+.geo-status{padding:10px 12px;color:var(--muted);font-size:.85rem}
 @media (max-width:1020px){
   .sp3,.sp4,.sp6{grid-column:span 6}
   .fields .btn{grid-column:1/-1}
@@ -552,6 +559,75 @@ function hoursText(h){ return h+(h===1?" hour":" hours"); }
 function hashStr(s){ var h=7; for(var i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))>>>0; } return h; }
 function fmtMoney(v,cur){ return cur==="EGP" ? "EGP "+Math.round(v).toLocaleString("en-US") : "$"+Math.round(v).toLocaleString("en-US"); }
 function money(v){ return fmtMoney(v,state.currency); }
+var LUXOR_GEO_LANDMARKS=[
+ {name:"Luxor Temple",arabic:"معبد الأقصر",lat:25.6987,lon:32.6390,aliases:["luxor temple","luxor templ","maabad al aqsor","maabad al luxor"]},
+ {name:"Karnak Temple",arabic:"معبد الكرنك",lat:25.7188,lon:32.6571,aliases:["karnak temple","karnack","al karnak","el karnak","maabad el karnak"]},
+ {name:"Nile Corniche",arabic:"كورنيش النيل",lat:25.6872,lon:32.6370,aliases:["nile corniche","corniche","cornish el nile","kornish el nil"]},
+ {name:"Winter Palace",arabic:"فندق ونتر بالاس",lat:25.6938,lon:32.6393,aliases:["winter palace","winter palas","winter palais","qasr winter"]},
+ {name:"Luxor Museum",arabic:"متحف الأقصر",lat:25.7010,lon:32.6390,aliases:["luxor museum","luxor musem","mat haf luxor","mathaf al uqsor"]},
+ {name:"Luxor Airport",arabic:"مطار الأقصر الدولي",lat:25.6710,lon:32.7061,aliases:["luxor airport","luxor air port","aqsor airport","matar luxor"]},
+ {name:"Hatshepsut Temple",arabic:"معبد حتشبسوت",lat:25.7379,lon:32.6073,aliases:["hatshepsut temple","hatshepsut","hatchepsout","deir el bahari","dayr al bahri","maabad hatshepsut"]},
+ {name:"Valley of the Kings",arabic:"وادي الملوك",lat:25.7402,lon:32.6014,aliases:["valley of the kings","valley of kings","wadi el muluk","wadi al muluk","wady el malekat"]}
+];
+function normalizeGeoText(value){
+  return String(value||"").toLowerCase().trim().replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/ـ/g,"").replace(/[\u064B-\u065F\u0670]/g,"").replace(/[^a-z0-9\u0600-\u06FF ]/g," ").replace(/\s+/g," ").trim();
+}
+function editDistance(a,b){
+  var row=Array.from({length:b.length+1},function(_,i){return i;});
+  for(var i=1;i<=a.length;i++){
+    var diagonal=row[0]; row[0]=i;
+    for(var j=1;j<=b.length;j++){
+      var above=row[j], cost=a[i-1]===b[j-1]?0:1;
+      row[j]=Math.min(row[j]+1,row[j-1]+1,diagonal+cost); diagonal=above;
+    }
+  }
+  return row[b.length];
+}
+function localGeoMatches(query){
+  var q=normalizeGeoText(query);
+  return LUXOR_GEO_LANDMARKS.filter(function(place){
+    return [place.name,place.arabic].concat(place.aliases).some(function(alias){
+      var name=normalizeGeoText(alias);
+      return name===q||(q.length>=3&&name.indexOf(q)===0)||(q.length>=5&&name.length>=5&&editDistance(q,name)<=1);
+    });
+  }).map(function(place){return {name:place.name+" ("+place.arabic+"), Luxor",lat:place.lat,lon:place.lon};});
+}
+async function searchGeoLocations(query){
+  var q=String(query||"").trim(), local=localGeoMatches(q);
+  if(q.length<2)return [];
+  var hasArabic=/[\u0600-\u06FF]/.test(q), searchText=hasArabic?q+"، الأقصر، مصر":q+", Luxor, Egypt";
+  var url="https://nominatim.openstreetmap.org/search?"+new URLSearchParams({q:searchText,format:"jsonv2",limit:"6",countrycodes:"eg",viewbox:"32.25,26.00,33.05,25.35",bounded:"1"}).toString();
+  var controller=new AbortController(), timeout=setTimeout(function(){controller.abort();},8000);
+  try{
+    var response=await fetch(url,{headers:{"Accept-Language":"en,ar"},signal:controller.signal});
+    if(!response.ok)return local;
+    var data=await response.json();
+    var remote=(Array.isArray(data)?data:[]).map(function(item){
+      var parts=String(item.display_name||"").split(", ");
+      return {name:parts.slice(0,3).join(", "),lat:Number(item.lat),lon:Number(item.lon)};
+    }).filter(function(item){return item.name&&Number.isFinite(item.lat)&&Number.isFinite(item.lon);});
+    return local.concat(remote);
+  }catch(_){return local;}finally{clearTimeout(timeout);}
+}
+function paintGeoResults(field){
+  var box=document.getElementById("geo-"+field), search=state.locationSearch[field];
+  if(!box)return;
+  if(search.loading){box.innerHTML='<div class="geo-status">Searching places…</div>';return;}
+  if(search.results.length){box.innerHTML=search.results.map(function(place,index){return '<button type="button" class="geo-result" data-act="select-location" data-field="'+field+'" data-index="'+index+'">'+esc(place.name)+'</button>';}).join("");return;}
+  box.innerHTML=search.query.length>=2?'<div class="geo-status">No places found. Try another search.</div>':"";
+}
+function queueGeoSearch(field,query){
+  clearTimeout(_geoTimers[field]);
+  var search=state.locationSearch[field];
+  search.query=query.trim(); search.results=[]; search.loading=search.query.length>=2;
+  var requestId=++_geoRequestIds[field]; paintGeoResults(field);
+  if(!search.loading)return;
+  _geoTimers[field]=setTimeout(async function(){
+    var results=await searchGeoLocations(search.query);
+    if(requestId!==_geoRequestIds[field])return;
+    search.results=results; search.loading=false; paintGeoResults(field);
+  },450);
+}
 function rateOf(l,cur){ return RATES[l.type][cur||state.currency]; }
 function rateLabel(r){ return r>=4.8?"Exceptional":r>=4.6?"Excellent":r>=4.4?"Very good":"Good"; }
 function plural(n,a,b){ return n+" "+(n===1?a:b); }
@@ -562,9 +638,11 @@ var DEFAULT_FILTERS = {minRating:0,dur:"any",priv:false,pickup:false};
 var state = {
   view:"loading", adminTab:"bookings", adminCur:"all", liveDrivers:[], pendingDrivers:[], activeTrips:[], activePassengers:[], time:"", pickup:"", dropoff:"", agents:[], session:null, authTab:"in", auth:{rep:"",agency:"",license:"",phone:"",email:""}, flash:null, type:"felucca", area:"", date:iso(addDays(new Date(),1)), guests:2, hours:1, currency:"EGP",
   filters:Object.assign({},DEFAULT_FILTERS), sort:"recommended", filtersOpen:false,
-  sel:null, slot:null, pay:"site", errors:{}, form:{name:"",email:"",phone:"",company:"",pick:"",drop:"",ptime:"",notes:""},
+  sel:null, slot:null, pay:"site", errors:{}, form:{name:"",email:"",phone:"",company:"",pick:"",drop:"",pickLocation:null,dropLocation:null,ptime:"",notes:""},
+  locationSearch:{pick:{query:"",results:[],loading:false},drop:{query:"",results:[],loading:false}},
   last:null, bookings:[], askCancel:null, pendingAgent:null
 };
+var _geoTimers={pick:null,drop:null}, _geoRequestIds={pick:0,drop:0};
 function loadBookings(email){
   return db.collection('bookings').where('agent','==',email).orderBy('createdAt','desc').get().then(function(snap){
     state.bookings=snap.docs.map(function(d){ var b=d.data(); b._id=d.id; return b; });
@@ -900,9 +978,8 @@ function viewCheckout(){
    '<div class="grid2"><div class="field"><label class="lbl" for="c-phone">WhatsApp number</label><input class="input" id="c-phone" type="tel" autocomplete="tel" placeholder="+20 100 000 0000" value="'+esc(f.phone)+'" '+inv("phone")+'>'+fieldErr("phone")+'</div>'+
    (eg?'<div></div>':'<div class="field"><label class="lbl" for="c-company">Company name (optional, for the invoice)</label><input class="input" id="c-company" autocomplete="organization" value="'+esc(f.company)+'"><p class="err"></p></div>')+'</div>'+
    '<h2>Pick-up and drop-off</h2>'+
-   '<div class="grid2"><div class="field"><label class="lbl" for="c-pick">Pick-up point</label><input class="input" id="c-pick" list="pts-c" autocomplete="off" value="'+esc(f.pick)+'" '+inv("pick")+'>'+fieldErr("pick")+'</div>'+
-   '<div class="field"><label class="lbl" for="c-drop">Drop-off point</label><input class="input" id="c-drop" list="pts-c" autocomplete="off" value="'+esc(f.drop)+'" '+inv("drop")+'>'+fieldErr("drop")+'</div></div>'+
-   '<datalist id="pts-c"><option value="Luxor Temple"><option value="Karnak Temple"><option value="Luxor Corniche"><option value="Luxor train station"><option value="Luxor airport"><option value="Valley of the Kings"><option value="Hatshepsut Temple"><option value="West Bank ferry landing"><option value="Banana Island jetty"></datalist>'+
+   '<div class="grid2"><div class="field"><label class="lbl" for="c-pick">Pick-up point</label><div class="geo-field"><input class="input" id="c-pick" autocomplete="off" placeholder="Search Egypt" value="'+esc(f.pick)+'" '+inv("pick")+'><div class="geo-results" id="geo-pick" role="listbox"></div></div>'+fieldErr("pick")+'</div>'+
+   '<div class="field"><label class="lbl" for="c-drop">Drop-off point</label><div class="geo-field"><input class="input" id="c-drop" autocomplete="off" placeholder="Search Egypt" value="'+esc(f.drop)+'" '+inv("drop")+'><div class="geo-results" id="geo-drop" role="listbox"></div></div>'+fieldErr("drop")+'</div></div>'+
    '<div class="grid2"><div class="field"><label class="lbl" for="c-ptime">Pick-up time</label><input class="input" id="c-ptime" type="time" value="'+esc(f.ptime)+'" '+inv("ptime")+'><span class="fhint">The ride starts at '+fmtTime(state.slot)+'. Set an earlier time if you need to be collected before.</span>'+fieldErr("ptime")+'</div><div></div></div>'+
    '<div class="field"><label class="lbl" for="c-notes">Anything your '+role+' should know (optional)</label><textarea class="input" id="c-notes" placeholder="Children, riding experience, accessibility needs">'+esc(f.notes)+'</textarea></div>'+
    '<h2>How would you like to pay?</h2><div class="pay" role="radiogroup" aria-label="Payment"><label class="payopt"><input type="radio" name="pay" value="site"'+(state.pay==="site"?" checked":"")+'><span><b>Pay on the day</b><span>Hand '+money(q.total)+' to your '+role+' in cash or by card where accepted.</span></span></label><label class="payopt"><input type="radio" name="pay" value="online"'+(state.pay==="online"?" checked":"")+'><span><b>Pay online now</b><span>Online payment is not connected in this preview. The booking is saved as pay on arrival.</span></span></label></div>'+
@@ -1150,6 +1227,7 @@ function render(){
   if(v==="home") state.flash=null;
   document.getElementById("app").innerHTML=html;
   if(v==="results") refreshList();
+  if(v==="checkout"){paintGeoResults("pick");paintGeoResults("drop");}
 }
 function go(v,noScroll){ state.view=v; render(); if(!noScroll) window.scrollTo(0,0); }
 function resetFilters(){ state.filters=Object.assign({},DEFAULT_FILTERS); }
@@ -1200,12 +1278,23 @@ function onClick(e){
     state.guests=tour.includedGuests; state.errors={};
     go("detail");
   }
+  else if(a==="select-location"){
+    var field=d.field, place=state.locationSearch[field]&&state.locationSearch[field].results[Number(d.index)];
+    if(!place||!Number.isFinite(place.lat)||!Number.isFinite(place.lon))return;
+    state.form[field]=place.name;
+    state.form[field+"Location"]={lat:place.lat,lon:place.lon};
+    state.locationSearch[field]={query:"",results:[],loading:false};
+    var input=document.getElementById("c-"+field), err=document.getElementById("e-"+field);
+    if(input){input.value=place.name;input.setAttribute("aria-invalid","false");}
+    if(err)err.textContent="";
+    paintGeoResults(field);
+  }
   else if(a==="back"){ go(state.sel&&state.sel.homeTour?"home":"results"); }
   else if(a==="back-detail"){ go("detail"); }
   else if(a==="slot"){ state.slot=d.slot; renderPanel(); }
   else if(a==="dstep"){ state.guests=Math.min(state.sel&&state.sel.homeTour?state.sel.maxGuests:40,Math.max(1,state.guests+(+d.d))); renderPanel(); }
   else if(a==="hstep"){ state.hours=Math.min(6,Math.max(1,state.hours+(+d.d))); renderPanel(); }
-  else if(a==="reserve"){ if(state.slot){ var f=state.form; f.pick=state.pickup||state.sel.meet; f.drop=state.dropoff||f.pick; f.ptime=state.slot; state.errors={}; go("checkout"); } }
+  else if(a==="reserve"){ if(state.slot){ var f=state.form; f.pick=""; f.drop=""; f.pickLocation=null; f.dropLocation=null; f.ptime=state.slot; state.locationSearch={pick:{query:"",results:[],loading:false},drop:{query:"",results:[],loading:false}}; state.errors={}; go("checkout"); } }
   else if(a==="reset"){ resetFilters(); render(); }
   else if(a==="all-areas"){ state.area=""; render(); }
   else if(a==="all-types"){ state.type="all"; render(); }
@@ -1247,8 +1336,8 @@ function onInput(e){
   else if(id==="c-email") f.email=v;
   else if(id==="c-phone") f.phone=v;
   else if(id==="c-company") f.company=v;
-  else if(id==="c-pick") f.pick=v;
-  else if(id==="c-drop") f.drop=v;
+  else if(id==="c-pick"){ f.pick=v; f.pickLocation=null; queueGeoSearch("pick",v); }
+  else if(id==="c-drop"){ f.drop=v; f.dropLocation=null; queueGeoSearch("drop",v); }
   else if(id==="c-ptime") f.ptime=v;
   else if(id==="c-notes") f.notes=v;
 }
@@ -1380,8 +1469,8 @@ function onSubmit(e){
     if(f.name.trim().length<2) errs.name="Enter the name of the person riding.";
     if(!EMAIL_RE.test(f.email.trim())) errs.email="Enter an email address like name@example.com.";
     if(f.phone.replace(/[^0-9]/g,"").length<8) errs.phone="Enter a number with country code so your guide can reach them.";
-    if(f.pick.trim().length<2) errs.pick="Enter where the ride starts.";
-    if(f.drop.trim().length<2) errs.drop="Enter where the ride ends.";
+    if(!f.pickLocation) errs.pick="Choose a pick-up location from the search results.";
+    if(!f.dropLocation) errs.drop="Choose a drop-off location from the search results.";
     if(!f.ptime) errs.ptime="Enter the pick-up time.";
     state.errors=errs;
     if(Object.keys(errs).length){
@@ -1390,7 +1479,7 @@ function onSubmit(e){
       return;
     }
     var q=quote(l,state.guests,state.hours), s=state.session, ag=isAgent()||isAdmin();
-    var b={ref:makeRef(),lid:l.id,date:state.date,slot:state.slot,guests:state.guests,hours:state.hours,cur:state.currency,total:q.total,name:f.name.trim(),email:f.email.trim(),phone:f.phone.trim(),company:f.company.trim(),pick:f.pick.trim(),drop:f.drop.trim(),ptime:f.ptime,pay:state.pay,status:"confirmed",createdAt:Date.now(),agent:ag?s.email:"",agency:ag?s.agency:"",source:"website_agent",tour:l.homeTour?{productName:l.title,serviceType:l.type==="carriage"?"hantour":l.type==="launch"?"lansh":"felucca",routeDescription:l.detail,durationHours:l.hours}:null};
+    var b={ref:makeRef(),lid:l.id,date:state.date,slot:state.slot,guests:state.guests,hours:state.hours,cur:state.currency,total:q.total,name:f.name.trim(),email:f.email.trim(),phone:f.phone.trim(),company:f.company.trim(),pick:f.pick.trim(),drop:f.drop.trim(),pickLat:f.pickLocation.lat,pickLng:f.pickLocation.lon,dropLat:f.dropLocation.lat,dropLng:f.dropLocation.lon,ptime:f.ptime,pay:state.pay,status:"confirmed",createdAt:Date.now(),agent:ag?s.email:"",agency:ag?s.agency:"",source:"website_agent",tour:l.homeTour?{productName:l.title,serviceType:l.type==="carriage"?"hantour":l.type==="launch"?"lansh":"felucca",routeDescription:l.detail,durationHours:l.hours}:null};
     var T=TYPES[l.type]||{};
     var cbtn=document.querySelector('#checkout button[type="submit"]');
     if(cbtn) cbtn.disabled=true;
