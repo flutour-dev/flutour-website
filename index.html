@@ -107,6 +107,7 @@ textarea.input{padding:10px 12px;min-height:92px;resize:vertical}
 .tile{position:relative;display:block;text-align:left;border:0;padding:0;border-radius:16px;overflow:hidden;background:var(--surface);box-shadow:var(--shadow);color:var(--fg)}
 .tile .art{aspect-ratio:3/2}
 .tile .art>svg,.card .art>svg,.hero-cover>svg,.mini>svg,.top-art>svg{width:100%;height:100%;display:block}
+.cover-photo{display:block;width:100%;height:100%;object-fit:cover}
 .tile .meta{padding:12px 14px 14px;display:flex;flex-direction:column;gap:2px}
 .tile .meta b{font-family:var(--font-display);font-size:1.12rem}
 .tile .meta span{color:var(--muted);font-size:.9rem}
@@ -158,6 +159,19 @@ textarea.input{padding:10px 12px;min-height:92px;resize:vertical}
 .avail.low{color:var(--warn)}
 .avail.none{color:var(--bad)}
 .cards{display:flex;flex-direction:column;gap:16px}
+.tour-catalog{display:flex;flex-direction:column;gap:28px;margin-top:24px}
+.tour-group h3{font-size:1.25rem;margin-bottom:12px}
+.tour-list{display:flex;flex-direction:column;gap:10px}
+.tour-item{display:flex;align-items:center;gap:12px;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);min-width:0}
+.tour-item img{width:82px;height:68px;object-fit:cover;border-radius:10px;flex:none;background:var(--surface-2)}
+.tour-item .tour-copy{flex:1;min-width:0}
+.tour-item h4{font-family:var(--font-display);font-size:1rem;line-height:1.25;margin:0 0 4px}
+.tour-item p{font-size:.84rem;color:var(--muted);line-height:1.35}
+.tour-item .tour-price{flex:none;text-align:right;min-width:142px}
+.tour-item .tour-price b,.tour-item .tour-price span{display:block}
+.tour-item .tour-price b{font-family:var(--font-display);font-size:1.05rem}
+.tour-item .tour-price span{font-size:.8rem;color:var(--muted)}
+.tour-item .tour-price button{margin-top:7px;min-height:34px;padding:0 11px;font-size:.82rem}
 
 /* results */
 .sumbar{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:22px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-items:end}
@@ -294,6 +308,10 @@ textarea.input{padding:10px 12px;min-height:92px;resize:vertical}
   .bk .mini{min-height:90px}
   .bk .in{padding:0 16px}
   .bk .act{flex-direction:row;align-items:center;text-align:left;flex-wrap:wrap}
+  .tour-item{align-items:flex-start;flex-wrap:wrap}
+  .tour-item img{width:82px;height:68px}
+  .tour-item .tour-copy{flex:1 1 calc(100% - 110px)}
+  .tour-item .tour-price{margin-left:94px;text-align:left;min-width:0}
   .word{font-size:1.3rem}
   .navlink span.lbl2{display:none}
 }
@@ -483,6 +501,46 @@ var LISTINGS = [
 ];
 var BYID = {}; LISTINGS.forEach(function(l){ BYID[l.id]=l; });
 
+// Passenger custom-tour offers shown on the homepage. Keep the image URLs aligned
+// with flu_tour_passenger/lib/tour_catalog.dart so both catalogs use the same photos.
+var HOME_TOURS = [
+ {group:"Horse carriage",title:"Ramsis I – Karnak Tour",detail:"Luxor Museum → Karnak Temple Road → Hilton Luxor → return to Luxor Museum",price:"EGP 260 one way",rate:"$15 for 3 guests",image:"https://media.istockphoto.com/id/179012606/photo/statue-of-ramses-ii-karnak-temple-luxor-egypt.jpg?s=612x612&w=0&k=20&c=Aw3axVXv5Gna0khA25eSahPddu3KWY1ae1CVfW7qu24="},
+ {group:"Horse carriage",title:"Ramsis II – Marinas Tour",detail:"Luxor Temple → Nile Corniche → Al Awamya → Jolly Ville → return to Luxor Temple",price:"EGP 360 one way",rate:"$15 for 3 guests",image:"https://cf.bstatic.com/xdata/images/hotel/max1024x768/256175668.jpg?k=941fa89158051c15d6420c8f36de986238220a060d4fe127908044d2901b6439&o="},
+ {group:"Horse carriage",title:"King TUT Tour",detail:"Abo El Hagag → Luxor Temple → Corniche → Al Awamya → San Joseph Street → Madina Road → TV Road → Al Sanyaa Road → El Kibash Road → Luxor Temple",price:"EGP 510",rate:"$15 for 3 guests",image:"https://cf.bstatic.com/xdata/images/hotel/max1024x768/926566392.jpg?k=398c146fb8200e6c9d3565fa41cfdf583dcd6912903b4190d499ab8c4c723eab&o="},
+ {group:"Felucca",title:"Free Tour with FluTour – 1 hour felucca ride",detail:"Nile ride for up to 5 guests; each additional guest is $5. Half-hour rides are half price.",price:"EGP 710 · 1 hour",rate:"$30 for 5 guests",image:"https://f.civitatis.com/egipto/luxor/galeria/big/templo-luxor.jpg"},
+ {group:"Boat (Lansh)",title:"Free Tour with FluTour – 1 hour lansh ride",detail:"Nile ride for up to 5 guests; each additional guest is $5. Half-hour rides are half price.",price:"EGP 610 · 1 hour",rate:"$25 for 5 guests",image:"https://www.egypttoursplus.com/wp-content/uploads/2025/09/Hypostyle-Hall-with-huge-columns-in-Karnak-temple-in-the-famous-city-of-Luxor-446x547.jpg"},
+ {group:"Felucca",title:"Traditional Egyptian Food Lunch",detail:"Two-hour Nile cruise with traditional Egyptian food.",price:"EGP 3,510 · 2 hours",rate:"$70 for 2 guests",image:"https://images.squarespace-cdn.com/content/v1/57f7c21be3df28e37ffbbc26/1741105889187-BTECVLA41K63CH3ROO5C/2025-02-13_EB-Luxor0978-+1.jpg"},
+ {group:"Boat (Lansh)",title:"Traditional Egyptian Food Lunch",detail:"Two-hour Nile cruise with traditional Egyptian food.",price:"EGP 3,015 · 2 hours",rate:"$60 for 2 guests",image:"https://images.squarespace-cdn.com/content/v1/57f7c21be3df28e37ffbbc26/1741105889187-BTECVLA41K63CH3ROO5C/2025-02-13_EB-Luxor0978-+1.jpg"},
+ {group:"Felucca",title:"Modern Egyptian Food Lunch",detail:"Two-hour Nile cruise with modern Egyptian food.",price:"EGP 3,260 · 2 hours",rate:"$65 for 2 guests",image:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSxFiebeCQfwDeOaKhlIvquwdR4aOv5e2bEV-_FDeRHBWFdsaf9FraTw6U&s=10"},
+ {group:"Boat (Lansh)",title:"Modern Egyptian Food Lunch",detail:"Two-hour Nile cruise with modern Egyptian food.",price:"EGP 3,110 · 2 hours",rate:"$55 for 2 guests",image:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSxFiebeCQfwDeOaKhlIvquwdR4aOv5e2bEV-_FDeRHBWFdsaf9FraTw6U&s=10"},
+ {group:"Felucca",title:"Vegetarian Food Lunch",detail:"Two-hour Nile cruise with vegetarian food.",price:"EGP 3,260 · 2 hours",rate:"$65 for 2 guests",image:"https://www.hluxor.it/wp-content/uploads/2020/11/piatto-completo-vegano-hotel-luxor-igea-marina-960x795.jpg"},
+ {group:"Boat (Lansh)",title:"Vegetarian Food Lunch",detail:"Two-hour Nile cruise with vegetarian food.",price:"EGP 3,110 · 2 hours",rate:"$55 for 2 guests",image:"https://www.hluxor.it/wp-content/uploads/2020/11/piatto-completo-vegano-hotel-luxor-igea-marina-960x795.jpg"},
+ {group:"Felucca",title:"Banana Island Tour",detail:"1.5-hour Nile cruise to Banana Island and back; up to 5 guests, then $5 per extra guest.",price:"EGP 2,050 · 1.5 hours",rate:"$40 for 5 guests",image:"https://d3rr2gvhjw0wwy.cloudfront.net/uploads/activity_headers/314816/900x600-1-50-6440c19cdfa4c4060cc310f8eb252c7f.jpg"},
+ {group:"Boat (Lansh)",title:"Banana Island Tour",detail:"1.5-hour Nile cruise to Banana Island and back; up to 5 guests, then $5 per extra guest.",price:"EGP 1,860 · 1.5 hours",rate:"$35 for 5 guests",image:"https://d3rr2gvhjw0wwy.cloudfront.net/uploads/activity_headers/314816/900x600-1-50-6440c19cdfa4c4060cc310f8eb252c7f.jpg"},
+ {group:"Felucca",title:"Sunrise with Traditional Breakfast",detail:"Two-hour sunrise Nile cruise with traditional breakfast.",price:"EGP 2,560 · 2 hours",rate:"$45 for 2 guests",image:"https://media-cdn.tripadvisor.com/media/attractions-splice-spp-720x480/12/e3/a0/ca.jpg"},
+ {group:"Boat (Lansh)",title:"Sunrise with Traditional Breakfast",detail:"Two-hour sunrise Nile cruise with traditional breakfast.",price:"EGP 2,210 · 2 hours",rate:"$40 for 2 guests",image:"https://media-cdn.tripadvisor.com/media/attractions-splice-spp-720x480/12/e3/a0/ca.jpg"},
+ {group:"Felucca",title:"Sunrise with Classic Food",detail:"Two-hour sunrise Nile cruise with classic food.",price:"EGP 2,210 · 2 hours",rate:"$40 for 2 guests",image:"https://ownasunrise.com/images/photo-1.jpg"},
+ {group:"Boat (Lansh)",title:"Sunrise with Classic Food",detail:"Two-hour sunrise Nile cruise with classic food.",price:"EGP 1,990 · 2 hours",rate:"$35 for 2 guests",image:"https://ownasunrise.com/images/photo-1.jpg"}
+];
+HOME_TOURS.forEach(function(t,index){
+  t.id="custom-tour-"+(index+1);
+  t.homeTour=true;
+  t.type=t.group==="Horse carriage"?"carriage":t.group==="Felucca"?"felucca":"launch";
+  t.area="Luxor"; t.operator="FluTour"; t.rating=4.8; t.reviews=0; t.mood="day";
+  t.priv=true; t.pickup=false; t.badge="";
+  t.hours=/Banana Island/.test(t.title)?1.5:/Lunch|Sunrise/.test(t.title)?2:1;
+  t.slots=/Sunrise/.test(t.title)?["05:00","05:30","06:00"]:["08:00","10:00","12:00","14:00","16:00"];
+  t.includedGuests=t.type==="carriage"?3:/Lunch|Sunrise/.test(t.title)?2:5;
+  t.maxGuests=t.includedGuests===5?20:t.includedGuests;
+  t.extraUsd=t.includedGuests===5?5:0; t.extraEgp=t.includedGuests===5?100:0;
+  t.priceEgp=Number(t.price.match(/[\d,]+/)[0].replace(/,/g,""));
+  t.priceUsd=Number(t.rate.match(/\d+/)[0]);
+  t.blurb=t.detail;
+  t.hl=[t.detail]; t.inc=["Private tour","FluTour coordination"];
+  t.meet="Luxor city or an agreed meeting point"; t.langs="English, Arabic";
+  BYID[t.id]=t;
+});
+
 /* ---------- helpers ---------- */
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
 function pad(n){ return (n<10?"0":"")+n; }
@@ -505,7 +563,7 @@ var state = {
   view:"loading", adminTab:"bookings", adminCur:"all", liveDrivers:[], pendingDrivers:[], activeTrips:[], activePassengers:[], time:"", pickup:"", dropoff:"", agents:[], session:null, authTab:"in", auth:{rep:"",agency:"",license:"",phone:"",email:""}, flash:null, type:"felucca", area:"", date:iso(addDays(new Date(),1)), guests:2, hours:1, currency:"EGP",
   filters:Object.assign({},DEFAULT_FILTERS), sort:"recommended", filtersOpen:false,
   sel:null, slot:null, pay:"site", errors:{}, form:{name:"",email:"",phone:"",company:"",pick:"",drop:"",ptime:"",notes:""},
-  last:null, bookings:[], askCancel:null
+  last:null, bookings:[], askCancel:null, pendingAgent:null
 };
 function loadBookings(email){
   return db.collection('bookings').where('agent','==',email).orderBy('createdAt','desc').get().then(function(snap){
@@ -532,6 +590,13 @@ function slotsFor(l,date){ return l.slots.map(function(t){ return slotInfo(l,dat
 function openCount(l,date){ return slotsFor(l,date).filter(function(s){return s.status==="open"||s.status==="few";}).length; }
 function units(l,guests){ var T=TYPES[l.type]; return T.billing==="group"?Math.max(1,Math.ceil(guests/T.cap)):guests; }
 function quote(l,guests,hours,cur){
+  if(l.homeTour){
+    var currency=cur||state.currency, base=currency==="EGP"?l.priceEgp:l.priceUsd;
+    var extra=currency==="EGP"?l.extraEgp:l.extraUsd;
+    var included=l.includedGuests||l.maxGuests;
+    var total=base+Math.max(0,guests-included)*extra;
+    return {units:1,rate:base,total:total,line:fmtMoney(base,currency)+" for up to "+included+" guests"+(guests>included?" + "+(guests-included)+" extra guest"+(guests-included===1?"":"s"):"")};
+  }
   var T=TYPES[l.type], u=units(l,guests), r=rateOf(l,cur), total=r*hours*u;
   var who = T.billing==="group" ? plural(u,T.noun,T.noun+"s") : plural(u,"rider","riders");
   return {units:u,rate:r,total:total,line:who+" × "+hoursText(hours)+" at "+fmtMoney(r,cur||state.currency)+" per hour"};
@@ -565,7 +630,7 @@ auth.onAuthStateChanged(function(user){
   if(_authBusy) return;
   if(user){
     db.collection('agents').doc(user.uid).get().then(function(doc){
-      if(!doc.exists){ return auth.signOut(); }
+      if(!doc.exists){ if(state.pendingAgent&&state.pendingAgent.uid===user.uid)return; return auth.signOut(); }
       var ag=doc.data();
       var kind=ag.role==="admin"?"admin":"agent";
       state.session={kind:kind,uid:user.uid,email:user.email,agency:ag.agency,rep:ag.rep};
@@ -575,13 +640,14 @@ auth.onAuthStateChanged(function(user){
       renderFooter(); render();
     }).catch(function(e){ console.error('auth',e); state.view="gate"; renderFooter(); render(); });
   } else {
-    state.session=null; state.bookings=[];
+    state.session=null; state.bookings=[]; state.pendingAgent=null;
     state.view="gate"; renderFooter(); render();
   }
 });
 
 /* ---------- art ---------- */
 function cover(l,wide){
+  if(l.image) return '<img class="cover-photo" src="'+esc(l.image)+'" alt="'+esc(l.title)+'" loading="lazy">';
   var m=MOODS[l.mood], id="g"+l.id+(wide?"w":""), water=(l.type==="felucca"||l.type==="launch"||l.type==="carriage");
   var land = water
    ? '<path d="M0 208q25-12 50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0V260H0z" fill="#fff"/><path d="M0 222q25-12 50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0V260H0z" fill="#052A68"/><path d="M0 240q25-12 50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0V260H0z" fill="#08A9E9"/>'
@@ -605,12 +671,12 @@ function renderHeader(){
   var authed=isAgent()||isAdmin();
   var acct = authed
     ? '<span class="agent-chip" title="'+esc(s.rep)+'"><i>'+esc(s.agency.charAt(0).toUpperCase())+'</i><span class="chip-t">'+esc(s.agency)+'</span></span>'+(isAdmin()?'<span class="adm-badge">Admin</span>':'')+'<button class="navlink" data-act="signout" aria-label="Sign out">'+icon("out")+'<span class="lbl2">Sign out</span></button>'
-    : '';
+    : state.pendingAgent?'<span class="agent-chip">'+esc(state.pendingAgent.email)+'</span><button class="navlink" data-act="signout" aria-label="Sign out">'+icon("out")+'<span class="lbl2">Sign out</span></button>':'';
   document.getElementById("hdr").innerHTML =
    '<header class="top"><div class="wrap top-in">'+
    '<button class="brand" data-act="home" aria-label="FluTour home"><img src="'+LOGO+'" alt="" width="40" height="40"><span class="word">Flu<b>Tour</b></span></button>'+
    '<nav class="nav" aria-label="Main">'+acct+(authed?'<button class="navlink" data-act="bookings">'+icon("calendar")+'<span class="lbl2">'+(isAdmin()?'Admin Dashboard':'My bookings')+'</span>'+(isAdmin()?'':'<span class="count num">'+n+'</span>')+'</button>':'')+'</nav></div></header>'+
-   (state.view==="home"||state.view==="gate"||isAdmin()?"":'<div class="pricebar"><div class="wrap pb-in"><span class="pb-lbl">'+icon("tag","sm")+' Nationality</span><div class="seg wide" role="group" aria-label="Nationality"><button data-act="cur" data-cur="EGP" aria-pressed="'+(state.currency==="EGP")+'">Egyptian <b>EGP</b></button><button data-act="cur" data-cur="USD" aria-pressed="'+(state.currency==="USD")+'">Non-Egyptian or company <b>USD</b></button></div></div>');
+   (state.view==="home"||state.view==="gate"||state.view==="agent-setup"||isAdmin()?"":'<div class="pricebar"><div class="wrap pb-in"><span class="pb-lbl">'+icon("tag","sm")+' Nationality</span><div class="seg wide" role="group" aria-label="Nationality"><button data-act="cur" data-cur="EGP" aria-pressed="'+(state.currency==="EGP")+'">Egyptian <b>EGP</b></button><button data-act="cur" data-cur="USD" aria-pressed="'+(state.currency==="USD")+'">Non-Egyptian or company <b>USD</b></button></div></div>');
 }
 function renderFooter(){
   document.getElementById("ftr").innerHTML =
@@ -686,6 +752,7 @@ function viewGate(){
      '<label class="opt"><input type="checkbox" id="a-show">Show password</label>'+
      '<p class="err" id="e-a-form" role="alert"></p>'+
      '<button class="btn btn-primary btn-lg" type="submit">Sign in</button>'+
+     '<p class="fhint" style="text-align:center"><button type="button" class="linkbtn" data-act="forgot-password" style="min-height:auto">Forgot password?</button></p><p class="fhint" id="e-a-reset" role="status" aria-live="polite"></p>'+
      '<p class="fhint" style="text-align:center">No account yet? <button type="button" class="linkbtn" data-act="authtab" data-tab="up" style="min-height:auto">Create an agent account</button></p></form>';
   }
   var tabs='<div class="gtabs" role="tablist" aria-label="Agent account"><button type="button" role="tab" class="tab" data-act="authtab" data-tab="in" aria-selected="'+(!up)+'">Sign in</button><button type="button" role="tab" class="tab" data-act="authtab" data-tab="up" aria-selected="'+up+'">Create account</button></div>';
@@ -695,28 +762,27 @@ function viewGate(){
    '<div class="gate-card">'+tabs+form+
    '<div class="gfoot"><p class="fhint"><b>Travel agents only.</b> Booking is not open to the public.</p><p class="fhint">Preview only. Accounts are kept in this browser and are not verified.</p></div></div></div>'+wavesSvg()+'</section>';
 }
+function viewAgentSetup(){
+  var a=state.auth;
+  return '<section class="hero gate"><div class="wrap gate-in"><div class="gate-copy"><p class="eyebrow">Account setup</p><h1>Complete your agent profile</h1><p class="lede">Your email and password are valid, but the agent profile for this account is missing. Add your agency details to finish signing in.</p></div><form class="gate-card gform" id="agent-setup" novalidate><h2 style="font-size:1.35rem">Agent details</h2>'+authField("rep","Representative name",{ac:"name",val:a.rep})+authField("agency","Travel agent name",{ac:"organization",val:a.agency})+authField("license","IATA code or license number",{val:a.license})+authField("phone","Phone number",{type:"tel",ac:"tel",ph:"+20 100 000 0000",val:a.phone})+'<p class="err" id="e-a-form" role="alert"></p><button class="btn btn-primary btn-lg" type="submit">Save profile and continue</button></form></div>'+wavesSvg()+'</section>';
+}
 function flashHtml(){
   if(!state.flash) return "";
   return '<div class="flash"><div class="wrap flash-in">'+icon("check")+'<span>'+state.flash+'</span></div></div>';
 }
 function viewHome(){
-  var best=LISTINGS.slice().sort(function(a,b){return score(b)-score(a);}).slice(0,4);
-  var tabs=TYPE_ORDER.map(function(t){ return '<button type="button" role="tab" class="tab" data-act="type" data-type="'+t+'" aria-selected="'+(state.type===t)+'">'+typeIcon(t)+'<span>'+TYPES[t].label+'</span></button>'; }).join("");
-  var tiles=TYPE_ORDER.map(function(t){
-    var n=LISTINGS.filter(function(l){return l.type===t;}).length;
-    return '<button class="tile" data-act="browse" data-type="'+t+'"><div class="art">'+typeCover(t)+'</div><div class="meta"><b>'+TYPES[t].label+'</b><span>'+plural(n,"ride","rides")+'</span></div></button>';
+  var groups=[];
+  HOME_TOURS.forEach(function(t){
+    var group=groups.filter(function(g){return g.name===t.group;})[0];
+    if(!group){group={name:t.group,tours:[]};groups.push(group);}
+    group.tours.push(t);
+  });
+  var catalog=groups.map(function(g){
+    var items=g.tours.map(function(t){return '<article class="tour-item"><img src="'+esc(t.image)+'" alt="" loading="lazy" onerror="this.remove()"><div class="tour-copy"><h4>'+esc(t.title)+'</h4><p>'+esc(t.detail)+'</p></div><div class="tour-price"><b>'+esc(t.price)+'</b><span>'+esc(t.rate)+'</span><button class="btn btn-primary btn-sm" data-act="book-tour" data-id="'+esc(t.id)+'">Book this tour</button></div></article>';}).join("");
+    return '<section class="tour-group"><h3>'+esc(g.name)+'</h3><div class="tour-list">'+items+'</div></section>';
   }).join("");
-  var areas=AREAS.map(function(c){
-    var n=LISTINGS.filter(function(l){return l.area===c;}).length;
-    return '<button data-act="area" data-area="'+esc(c)+'">'+icon("pin")+'<b>'+esc(c)+'</b><span>'+plural(n,"ride","rides")+'. '+AREA_NOTE[c]+'</span></button>';
-  }).join("");
-  return '<section class="hero"><div class="wrap hero-in"><div><p class="eyebrow">Luxor Governorate, travel agent portal</p><h1>Book a felucca, boat, carriage, horse or camel ride in Luxor</h1><p class="lede">Check availability for your client\'s date and group size, then see the price and start times for each ride before you reserve.</p></div><img class="hero-logo" src="'+LOGO+'" alt="FluTour logo" width="300" height="300"></div>'+
-   '<div class="wrap sw"><form class="search" id="search" novalidate><div class="tabs" role="tablist" aria-label="Type of ride">'+tabs+'</div><div class="fields">'+fieldsHtml("s")+'<button class="btn btn-primary btn-lg sp4" type="submit">'+icon("arrow")+' Check availability</button></div></form></div>'+wavesSvg()+'</section>'+
-   '<div class="wrap"><section class="section"><h2>Choose your ride</h2><p class="sub">Five ways to see Luxor slowly.</p><div class="tiles">'+tiles+'</div></section>'+
-   '<section class="section"><h2>Top rated this week</h2><p class="sub">Sample picks. Check availability to see times and prices.</p><div class="cards" style="margin-top:22px">'+best.map(function(l){return cardHtml(l,true);}).join("")+'</div></section>'+
-   '<section class="section"><h2>Where to ride</h2><div class="dest">'+areas+'</div></section>'+
-   '<section class="section"><h2>How booking works</h2><div class="steps"><div class="step"><i>Step 1</i><b>Search</b><span>Pick a ride type, an area, a date and your client\'s group size.</span></div><div class="step"><i>Step 2</i><b>Choose time and hours</b><span>Set how many hours you want and a start time. You see the total before you reserve.</span></div><div class="step"><i>Step 3</i><b>Meet your captain</b><span>Your client shows the booking reference at the meeting point. Pay on site or online.</span></div></div></section>'+
-   '<section class="section"><div class="trust"><div>'+icon("tag")+'<p><b>Fixed prices</b><span>No haggling. The price for a ride is the same with every operator in Luxor.</span></p></div><div>'+icon("refresh")+'<p><b>Free cancellation</b><span>Cancel up to 24 hours before the ride at no cost.</span></p></div><div>'+icon("wallet")+'<p><b>Pay your way</b><span>Settle with your captain on the day or pay online.</span></p></div></div></section></div>';
+  return '<section class="hero"><div class="wrap hero-in"><div><p class="eyebrow">Luxor, Egypt</p><h1>Explore FluTour custom tours</h1><p class="lede">Choose from our carriage routes and Nile trips, with clear prices for each experience.</p></div><img class="hero-logo" src="'+LOGO+'" alt="FluTour logo" width="300" height="300"></div>'+wavesSvg()+'</section>'+
+   '<div class="wrap"><section class="section"><h2>All tours</h2><p class="sub">Browse all '+HOME_TOURS.length+' passenger custom tours and their prices.</p><div class="tour-catalog">'+catalog+'</div></section></div>';
 }
 
 function filtered(){
@@ -775,13 +841,14 @@ function panelHtml(l){
     var dis=(s.status==="sold"||s.status==="past"), sub=s.status==="past"?"Passed":s.status==="sold"?"Sold out":s.status==="few"?s.left+" left":"Open";
     return '<button type="button" class="slot'+(s.status==="few"?" few":"")+'" id="slot-'+s.t.replace(":","")+'" data-act="slot" data-slot="'+s.t+'" aria-pressed="'+(state.slot===s.t)+'"'+(dis?" disabled":"")+'>'+fmtTime(s.t)+'<small>'+sub+'</small></button>';
   }).join("");
-  var grpNote = (T.billing==="group" && q.units>1) ? '<p class="note">'+state.guests+' guests need '+q.units+' '+T.noun+'s. Each takes up to '+T.cap+'.</p>' : "";
+  var includedGuests=l.includedGuests||l.maxGuests;
+  var grpNote = l.homeTour && state.guests>includedGuests ? '<p class="note">The base price includes '+includedGuests+' guests; extra guest charges are included in the total.</p>' : ((T.billing==="group" && q.units>1) ? '<p class="note">'+state.guests+' guests need '+q.units+' '+T.noun+'s. Each takes up to '+T.cap+'.</p>' : "");
   var ready = !!state.slot;
-  return '<div class="from"><b class="num">'+money(q.rate)+'</b><span>per hour, '+T.unit+(T.billing==="group"?", up to "+T.cap+" guests":"")+'</span></div>'+
+  return '<div class="from"><b class="num">'+money(q.rate)+'</b><span>'+(l.homeTour?'per tour, includes up to '+includedGuests+' guests':'per hour, '+T.unit+(T.billing==="group"?', up to '+T.cap+' guests':''))+'</span></div>'+
    '<p class="hint">'+icon("tag")+'<span>'+(state.currency==="EGP"?"Egyptian rate":"Non-Egyptian and company rate")+'. Change nationality at the top of the page.</span></p>'+
    '<label class="field" for="d-date"><span>Date</span><input class="input" type="date" id="d-date" min="'+todayISO+'" value="'+state.date+'"></label>'+
-   '<div class="grid2" style="gap:12px"><div class="field"><span id="d-glbl">'+who+'</span><div class="stepper" role="group" aria-labelledby="d-glbl"><button type="button" id="d-minus" data-act="dstep" data-d="-1" aria-label="One fewer">−</button><output aria-live="polite">'+state.guests+'</output><button type="button" id="d-plus" data-act="dstep" data-d="1" aria-label="One more">+</button></div></div>'+
-   '<div class="field"><span id="h-lbl">Hours</span><div class="stepper" role="group" aria-labelledby="h-lbl"><button type="button" id="h-minus" data-act="hstep" data-d="-1" aria-label="One hour less">−</button><output aria-live="polite">'+state.hours+'</output><button type="button" id="h-plus" data-act="hstep" data-d="1" aria-label="One hour more">+</button></div></div></div>'+grpNote+
+   '<div class="grid2" style="gap:12px"><div class="field"><span id="d-glbl">'+who+'</span><div class="stepper" role="group" aria-labelledby="d-glbl"><button type="button" id="d-minus" data-act="dstep" data-d="-1" aria-label="One fewer"'+(state.guests<=1?' disabled':'')+'>−</button><output aria-live="polite">'+state.guests+'</output><button type="button" id="d-plus" data-act="dstep" data-d="1" aria-label="One more"'+(state.guests>=(l.homeTour?l.maxGuests:40)?' disabled':'')+'>+</button></div></div>'+
+   (l.homeTour?'<div class="field"><span>Duration</span><div class="input" style="display:flex;align-items:center">'+hoursText(l.hours)+'</div></div>':'<div class="field"><span id="h-lbl">Hours</span><div class="stepper" role="group" aria-labelledby="h-lbl"><button type="button" id="h-minus" data-act="hstep" data-d="-1" aria-label="One hour less">−</button><output aria-live="polite">'+state.hours+'</output><button type="button" id="h-plus" data-act="hstep" data-d="1" aria-label="One hour more">+</button></div></div>')+'</div>'+grpNote+
    '<div class="field"><span>Start time</span><div class="slots">'+slotBtns+'</div></div>'+
    '<div class="lines"><div><span>'+esc(q.line)+'</span><span class="num">'+money(q.total)+'</span></div><div class="tot"><span>Total</span><span class="num">'+money(q.total)+'</span></div></div>'+
    '<button class="btn btn-primary btn-lg" id="d-reserve" data-act="reserve"'+(ready?"":" disabled")+'>'+(ready?"Reserve for "+fmtTime(state.slot):"Pick a start time")+'</button>'+
@@ -789,15 +856,15 @@ function panelHtml(l){
 }
 function viewDetail(){
   var l=state.sel, T=TYPES[l.type];
-  return '<div class="wrap"><div class="crumb"><button class="linkbtn" data-act="back">'+icon("back")+' Back to results</button></div>'+
+  return '<div class="wrap"><div class="crumb"><button class="linkbtn" data-act="back">'+icon("back")+(l.homeTour?' Back to tours':' Back to results')+'</button></div>'+
    '<div class="hero-cover">'+cover(l,true)+(l.badge?'<span class="chip">'+esc(l.badge)+'</span>':'')+'</div>'+
    '<div class="dgrid"><div><div class="dhead"><h1>'+esc(l.title)+'</h1><p class="op" style="margin-top:6px">'+esc(l.operator)+'</p>'+
-   '<div class="facts"><span>'+icon("pin","sm")+esc(l.area)+', Luxor</span><span>'+icon("clock","sm")+'Suggested '+hoursText(l.hours)+'</span><span>'+icon("users","sm")+(l.priv?'Private group':'Small group')+'</span><span>'+starIcon()+l.rating.toFixed(1)+' ('+l.reviews+' sample ratings)</span></div></div>'+
+   '<div class="facts"><span>'+icon("pin","sm")+esc(l.area)+', Luxor</span><span>'+icon("clock","sm")+hoursText(l.hours)+'</span><span>'+icon("users","sm")+(l.priv?'Private group':'Small group')+'</span>'+(l.homeTour?'':'<span>'+starIcon()+l.rating.toFixed(1)+' ('+l.reviews+' sample ratings)</span>')+'</div></div>'+
    '<div class="block"><h2>About this ride</h2><p>'+esc(l.blurb)+'</p></div>'+
    '<div class="block"><h2>Highlights</h2><ul class="ticks two">'+l.hl.map(function(h){return '<li>'+icon("check")+'<span>'+esc(h)+'</span></li>';}).join("")+'</ul></div>'+
    '<div class="block"><h2>What is included</h2><ul class="ticks two">'+l.inc.map(function(h){return '<li>'+icon("check")+'<span>'+esc(h)+'</span></li>';}).join("")+'</ul></div>'+
    '<div class="block"><h2>Meeting point</h2><p>'+esc(l.meet)+'. Your captain or guide messages you on WhatsApp before the ride with the exact spot.</p></div>'+
-   '<div class="block"><h2>Good to know</h2><ul class="ticks two"><li>'+icon("chat")+'<span>Languages: '+esc(l.langs)+'</span></li><li>'+icon("refresh")+'<span>Free cancellation up to 24 hours before</span></li><li>'+icon("tag")+'<span>Fixed rate '+T.unit+', per hour'+(T.billing==="group"?", up to "+T.cap+" guests":"")+'</span></li><li>'+icon("wallet")+'<span>Pay on site or online</span></li></ul></div></div>'+
+   '<div class="block"><h2>Good to know</h2><ul class="ticks two"><li>'+icon("chat")+'<span>Languages: '+esc(l.langs)+'</span></li><li>'+icon("refresh")+'<span>Free cancellation up to 24 hours before</span></li><li>'+icon("tag")+'<span>'+(l.homeTour?'Tour price shown for up to '+(l.includedGuests||l.maxGuests)+' guests':'Fixed rate '+T.unit+', per hour'+(T.billing==="group"?', up to '+T.cap+' guests':''))+'</span></li><li>'+icon("wallet")+'<span>Pay on the day</span></li></ul></div></div>'+
    '<aside class="panel" id="panel" aria-label="Reserve this ride">'+panelHtml(l)+'</aside></div></div>';
 }
 function renderPanel(){
@@ -848,6 +915,7 @@ function viewDone(){
   return '<div class="wrap"><div class="done"><div class="top-art">'+cover(l,true)+'</div><div class="in"><span class="okmark">'+icon("check")+'</span><div><h1 style="font-size:1.8rem;font-weight:800">'+(b.agent?"Booked for "+esc(b.name.split(" ")[0]):"You are booked, "+esc(b.name.split(" ")[0]))+'</h1><p class="op" style="margin-top:6px">A confirmation goes to '+esc(b.email)+'.'+(b.agency?" Booked by "+esc(b.agency)+".":"")+'</p></div>'+
    '<div><p class="lbl" style="margin-bottom:6px">Booking reference</p><span class="ref">'+esc(b.ref)+'</span></div>'+
    '<div class="kv" style="font-size:1rem"><b style="color:var(--fg)">'+esc(l.title)+'</b><span>'+icon("calendar","sm")+fmtDate(b.date)+', ride starts '+fmtTime(b.slot)+', '+hoursText(b.hours)+'</span><span>'+icon("users","sm")+plural(b.guests,T.who==="riders"?"rider":"guest",T.who)+'</span><span>'+icon("clock","sm")+'Pick-up time '+fmtTime(b.ptime)+'</span><span>'+icon("pin","sm")+'Pick-up: '+esc(b.pick)+'</span><span>'+icon("pin","sm")+'Drop-off: '+esc(b.drop)+'</span><span>'+icon("wallet","sm")+'Total '+fmtMoney(b.total,b.cur)+', pay on the day</span></div>'+
+   (b.emailWarning?'<p class="note" role="status">'+esc(b.emailWarning)+'</p>':'')+
    '<div><h2 style="font-size:1.15rem;margin-bottom:10px">What happens next</h2><ul class="next"><li>'+icon("chat")+'<span>Your '+role+' messages '+(b.agent?"the client":"you")+' on WhatsApp the day before to confirm the pick-up spot and time.</span></li><li>'+icon("pin")+'<span>Be ready 10 minutes early and show the reference above.'+(b.cur==="EGP"?" Bring a national ID or residence card.":"")+'</span></li><li>'+icon("refresh")+'<span>Plans changed? Cancel for free until 24 hours before.</span></li></ul></div>'+
    '<div class="row" style="justify-content:flex-start"><button class="btn btn-primary" data-act="bookings">View my bookings</button><button class="btn btn-ghost" data-act="home">Book another ride</button></div></div></div></div>';
 }
@@ -1069,9 +1137,10 @@ function viewBookings(){
 function render(){
   renderHeader();
   if(state.view==="loading"){ document.getElementById("app").innerHTML='<div style="display:flex;justify-content:center;align-items:center;min-height:60vh;color:var(--muted)"><p>Loading\u2026</p></div>'; return; }
-  if(state.view!=="gate" && !isAgent() && !isAdmin()) state.view="gate";
+  if(state.view!=="gate" && state.view!=="agent-setup" && !isAgent() && !isAdmin()) state.view="gate";
   var v=state.view, html="";
   if(v==="gate") html=viewGate();
+  else if(v==="agent-setup") html=viewAgentSetup();
   else if(v==="home") html=flashHtml()+viewHome();
   else if(v==="results") html=viewResults();
   else if(v==="detail") html=viewDetail();
@@ -1093,6 +1162,7 @@ function onClick(e){
   if(a==="home"){ state.askCancel=null; go(isAgent()||isAdmin()?"home":"gate"); }
   else if(a==="gate"){ state.errors={}; go("gate"); }
   else if(a==="signout"){ state.errors={}; state.authTab="in"; clearAdminListeners(); auth.signOut(); }
+  else if(a==="forgot-password"){ sendPasswordReset(); }
   else if(a==="authtab"){ state.authTab=d.tab; state.errors={}; render(); }
   else if(a==="bookings"){ state.askCancel=null; go(isAgent()||isAdmin()?"bookings":"gate"); }
   else if(a==="admtab"){ state.adminTab=d.tab; render(); if(d.tab==='map') initAdminMap(); }
@@ -1123,10 +1193,17 @@ function onClick(e){
   else if(a==="rtype"){ state.type=d.type; render(); }
   else if(a==="step"){ var n=Math.min(40,Math.max(1,state.guests+(+d.d))); state.guests=n; document.querySelectorAll('output[id$="-guests"]').forEach(function(o){o.textContent=n;}); if(state.view==="results") refreshList(); }
   else if(a==="open"){ state.sel=BYID[d.id]; var ns=state.time?nearestSlot(state.sel,state.date,state.time):null; state.slot=ns?ns.t:null; state.hours=state.sel.hours; go("detail"); }
-  else if(a==="back"){ go("results"); }
+  else if(a==="book-tour"){
+    var tour=BYID[d.id];
+    if(!tour||!tour.homeTour)return;
+    state.sel=tour; state.slot=null; state.hours=tour.hours;
+    state.guests=tour.includedGuests; state.errors={};
+    go("detail");
+  }
+  else if(a==="back"){ go(state.sel&&state.sel.homeTour?"home":"results"); }
   else if(a==="back-detail"){ go("detail"); }
   else if(a==="slot"){ state.slot=d.slot; renderPanel(); }
-  else if(a==="dstep"){ state.guests=Math.min(40,Math.max(1,state.guests+(+d.d))); renderPanel(); }
+  else if(a==="dstep"){ state.guests=Math.min(state.sel&&state.sel.homeTour?state.sel.maxGuests:40,Math.max(1,state.guests+(+d.d))); renderPanel(); }
   else if(a==="hstep"){ state.hours=Math.min(6,Math.max(1,state.hours+(+d.d))); renderPanel(); }
   else if(a==="reserve"){ if(state.slot){ var f=state.form; f.pick=state.pickup||state.sel.meet; f.drop=state.dropoff||f.pick; f.ptime=state.slot; state.errors={}; go("checkout"); } }
   else if(a==="reset"){ resetFilters(); render(); }
@@ -1178,6 +1255,7 @@ function onInput(e){
 function makeRef(){ var s="", c="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; for(var i=0;i<6;i++) s+=c.charAt(Math.floor(Math.random()*c.length)); return "FT-"+s; }
 function startSession(ag,isNew){
   state.session={kind:ag.role==="admin"?"admin":"agent",email:ag.email,agency:ag.agency,rep:ag.rep};
+  state.pendingAgent=null;
   state.auth={rep:"",agency:"",license:"",phone:"",email:""}; state.errors={}; state.authTab="in";
   state.flash=isNew?'Account created for '+esc(ag.agency)+'. Your IATA code will be verified before full approval.':null;
   go("home");
@@ -1221,25 +1299,80 @@ function submitSignin(){
   var btn=document.querySelector('#signin button[type="submit"]');
   if(btn) btn.disabled=true;
   _authBusy=true;
+  var authSucceeded=false;
   auth.signInWithEmailAndPassword(email,pw).then(function(cred){
-    return db.collection('agents').doc(cred.user.uid).get();
-  }).then(function(doc){
-    if(!doc.exists) throw new Error('no-profile');
-    var ag=doc.data();
-    return (ag.role==="admin"?loadAllBookings():loadBookings(ag.email)).then(function(){ return ag; });
-  }).then(function(ag){
-    _authBusy=false;
-    startSession(ag,false);
-  }).catch(function(){
+    authSucceeded=true;
+    return db.collection('agents').doc(cred.user.uid).get().then(function(doc){return {cred:cred,doc:doc};});
+  }).then(function(result){
+    if(!result)return;
+    if(!result.doc.exists){
+      state.pendingAgent={uid:result.cred.user.uid,email:email};
+      state.auth.email=email; state.errors={}; _authBusy=false;
+      go("agent-setup");
+      return;
+    }
+    var ag=result.doc.data();
+    return (ag.role==="admin"?loadAllBookings():loadBookings(ag.email)).then(function(){
+      _authBusy=false;
+      startSession(ag,false);
+    });
+  }).catch(function(error){
     _authBusy=false;
     if(btn) btn.disabled=false;
-    fe.textContent="The email or password is not right. Check both and try again.";
+    if(!authSucceeded){
+      fe.textContent=error.code==="auth/invalid-credential"||error.code==="auth/wrong-password"||error.code==="auth/user-not-found"?"The email or password is not right. Check both and try again.":"Could not sign in ("+(error.code||"unknown error")+"). Please try again.";
+    }else fe.textContent="You signed in, but we could not load your agent profile ("+(error.code||"unknown error")+"). Please try again.";
+  });
+}
+function submitAgentSetup(){
+  var u=state.pendingAgent, f=state.auth, errs={};
+  if(!u){go("gate");return;}
+  if(f.rep.trim().length<2) errs.rep="Enter the name of the person signing up.";
+  if(f.agency.trim().length<2) errs.agency="Enter your travel agent name.";
+  if(!/^[A-Za-z0-9][A-Za-z0-9 \/\-]{3,24}$/.test(f.license.trim())) errs.license="Enter an IATA code or license number, 4 to 25 letters, numbers or dashes.";
+  if(f.phone.replace(/[^0-9]/g,"").length<8) errs.phone="Enter a phone number with country code.";
+  setErrors(errs,["rep","agency","license","phone"],"a-");
+  if(Object.keys(errs).length)return;
+  var msg=document.getElementById("e-a-form"), btn=document.querySelector('#agent-setup button[type="submit"]');
+  if(btn)btn.disabled=true;
+  var profile={rep:f.rep.trim(),agency:f.agency.trim(),license:f.license.trim(),phone:f.phone.trim(),email:u.email,created:firebase.firestore.FieldValue.serverTimestamp()};
+  db.collection('agents').doc(u.uid).set(profile).then(function(){
+    return loadBookings(u.email).then(function(){return profile;});
+  }).then(function(){
+    startSession(profile,false);
+    state.flash="Your agent profile is complete.";
+    render();
+  }).catch(function(error){
+    console.error("agent profile setup",error);
+    if(btn)btn.disabled=false;
+    msg.textContent="Could not save your agent profile ("+(error.code||"unknown error")+"). Please try again.";
+  });
+}
+function sendPasswordReset(){
+  var email=(document.getElementById("a-email").value||"").trim().toLowerCase();
+  var formMessage=document.getElementById("e-a-form"), status=document.getElementById("e-a-reset");
+  var button=document.querySelector('[data-act="forgot-password"]');
+  formMessage.textContent=""; status.textContent="";
+  if(!EMAIL_RE.test(email)){
+    formMessage.textContent="Enter your email address above, then choose Forgot password?";
+    document.getElementById("a-email").focus();
+    return;
+  }
+  if(button) button.disabled=true;
+  auth.sendPasswordResetEmail(email).then(function(){
+    status.textContent="If an account exists for that email, Firebase has sent a password reset link.";
+  }).catch(function(error){
+    console.error("password reset",error);
+    formMessage.textContent=error.code==="auth/invalid-email"?"Enter a valid email address.":"Could not send a reset email. Please try again.";
+  }).finally(function(){
+    if(button) button.disabled=false;
   });
 }
 function onSubmit(e){
   var form=e.target;
   if(form.id==="signup"){ e.preventDefault(); submitSignup(); return; }
   if(form.id==="signin"){ e.preventDefault(); submitSignin(); return; }
+  if(form.id==="agent-setup"){ e.preventDefault(); submitAgentSetup(); return; }
   if(form.id==="search"){ e.preventDefault(); resetFilters(); go("results"); return; }
   if(form.id==="checkout"){
     e.preventDefault();
@@ -1257,7 +1390,7 @@ function onSubmit(e){
       return;
     }
     var q=quote(l,state.guests,state.hours), s=state.session, ag=isAgent()||isAdmin();
-    var b={ref:makeRef(),lid:l.id,date:state.date,slot:state.slot,guests:state.guests,hours:state.hours,cur:state.currency,total:q.total,name:f.name.trim(),email:f.email.trim(),phone:f.phone.trim(),company:f.company.trim(),pick:f.pick.trim(),drop:f.drop.trim(),ptime:f.ptime,pay:state.pay,status:"confirmed",createdAt:Date.now(),agent:ag?s.email:"",agency:ag?s.agency:""};
+    var b={ref:makeRef(),lid:l.id,date:state.date,slot:state.slot,guests:state.guests,hours:state.hours,cur:state.currency,total:q.total,name:f.name.trim(),email:f.email.trim(),phone:f.phone.trim(),company:f.company.trim(),pick:f.pick.trim(),drop:f.drop.trim(),ptime:f.ptime,pay:state.pay,status:"confirmed",createdAt:Date.now(),agent:ag?s.email:"",agency:ag?s.agency:"",source:"website_agent",tour:l.homeTour?{productName:l.title,serviceType:l.type==="carriage"?"hantour":l.type==="launch"?"lansh":"felucca",routeDescription:l.detail,durationHours:l.hours}:null};
     var T=TYPES[l.type]||{};
     var cbtn=document.querySelector('#checkout button[type="submit"]');
     if(cbtn) cbtn.disabled=true;
@@ -1266,8 +1399,17 @@ function onSubmit(e){
       fetch('/.netlify/functions/send-email',{
         method:'POST',
         headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({ref:b.ref,clientName:b.name,clientEmail:b.email,clientPhone:b.phone,company:b.company,agentEmail:s.email,rideType:T.label||l.type,date:b.date,slot:b.slot,guests:b.guests,hours:b.hours,pick:b.pick,drop:b.drop,pay:b.pay,total:b.total,cur:b.cur,agency:b.agency})
-      }).catch(function(e){ console.error('email',e); });
+        body:JSON.stringify({ref:b.ref,clientName:b.name,clientEmail:b.email,clientPhone:b.phone,company:b.company,agentEmail:s.email,rideType:l.title,date:b.date,slot:b.slot,guests:b.guests,hours:b.hours,pick:b.pick,drop:b.drop,pay:b.pay,total:b.total,cur:b.cur,agency:b.agency})
+      }).then(function(response){
+        if(response.ok)return;
+        return response.text().then(function(body){var error=new Error(body||'Email request failed');error.status=response.status;throw error;});
+      }).catch(function(error){
+        console.error('email',error);
+        b.emailWarning=error.status===404
+          ?'Your booking is saved, but this local static preview cannot send email. Run the site with Netlify Dev and configure RESEND_API_KEY.'
+          :'Your booking is saved, but the confirmation emails could not be delivered. Please contact admin@app.flutour.com with reference '+b.ref+'.';
+        if(state.last===b&&state.view==="done")render();
+      });
       state.bookings.unshift(b);
       state.last=b; state.errors={};
       if(cbtn) cbtn.disabled=false;
@@ -1277,7 +1419,7 @@ function onSubmit(e){
       if(cbtn) cbtn.disabled=false;
       var ef=document.getElementById('checkout-err');
       if(!ef){ ef=document.createElement('p'); ef.id='checkout-err'; ef.className='err'; var fm=document.getElementById('checkout'); if(fm) fm.appendChild(ef); }
-      ef.textContent='Could not save booking. Please try again.';
+      ef.textContent=e.code==='permission-denied'?'Firestore rules blocked this website booking. Deploy the website agent booking rules, then try again.':'Could not save booking ('+(e.code||'unknown error')+'). Please try again.';
     });
   }
 }

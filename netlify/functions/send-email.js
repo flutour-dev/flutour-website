@@ -177,15 +177,16 @@ exports.handler = async function (event) {
       }),
     ]);
 
-    if (!clientRes.ok) {
-      const body = await clientRes.text();
-      console.error('Resend client error:', clientRes.status, body);
-      return { statusCode: 502, body: 'Email delivery failed' };
-    }
-
     if (!adminRes.ok) {
       const body = await adminRes.text();
       console.error('Resend admin error:', adminRes.status, body);
+      return { statusCode: 502, body: 'Admin email delivery failed' };
+    }
+
+    if (!clientRes.ok) {
+      const body = await clientRes.text();
+      console.error('Resend client error:', clientRes.status, body);
+      return { statusCode: 502, body: 'Client email delivery failed' };
     }
 
     return {
