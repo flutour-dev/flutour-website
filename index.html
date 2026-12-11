@@ -245,6 +245,8 @@ textarea.input{padding:10px 12px;min-height:92px;resize:vertical}
 .payopt input{margin-top:4px;accent-color:var(--royal);width:18px;height:18px}
 .payopt b{display:block}
 .payopt span{color:var(--muted);font-size:.9rem}
+.payopt.disabled{cursor:not-allowed;opacity:.65}
+.coming-soon{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:999px;background:var(--surface-2);color:var(--muted);font-size:.72rem;font-weight:700;vertical-align:middle}
 .summary{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:var(--shadow);position:sticky;top:calc(env(safe-area-inset-top,0px) + 80px)}
 .summary .mini{height:120px;position:relative}
 .summary .in{padding:18px;display:flex;flex-direction:column;gap:14px}
@@ -982,7 +984,7 @@ function viewCheckout(){
    '<div class="field"><label class="lbl" for="c-drop">Drop-off point</label><div class="geo-field"><input class="input" id="c-drop" autocomplete="off" placeholder="Choose drop off point" value="'+esc(f.drop)+'" '+inv("drop")+'><div class="geo-results" id="geo-drop" role="listbox"></div></div>'+fieldErr("drop")+'</div></div>'+
    '<div class="grid2"><div class="field"><label class="lbl" for="c-ptime">Pick-up time</label><input class="input" id="c-ptime" type="time" value="'+esc(f.ptime)+'" '+inv("ptime")+'><span class="fhint">The ride starts at '+fmtTime(state.slot)+'. Set an earlier time if you need to be collected before.</span>'+fieldErr("ptime")+'</div><div></div></div>'+
    '<div class="field"><label class="lbl" for="c-notes">Anything your '+role+' should know (optional)</label><textarea class="input" id="c-notes" placeholder="Children, riding experience, accessibility needs">'+esc(f.notes)+'</textarea></div>'+
-   '<h2>How would you like to pay?</h2><div class="pay" role="radiogroup" aria-label="Payment"><label class="payopt"><input type="radio" name="pay" value="site"'+(state.pay==="site"?" checked":"")+'><span><b>Pay on the day</b><span>Hand '+money(q.total)+' to your '+role+' in cash or by card where accepted.</span></span></label><label class="payopt"><input type="radio" name="pay" value="online"'+(state.pay==="online"?" checked":"")+'><span><b>Pay online now</b><span>Online payment is not connected in this preview. The booking is saved as pay on arrival.</span></span></label></div>'+
+   '<h2>How would you like to pay?</h2><div class="pay" role="radiogroup" aria-label="Payment"><label class="payopt"><input type="radio" name="pay" value="site"'+(state.pay==="site"?" checked":"")+'><span><b>Pay on the day</b><span>Hand '+money(q.total)+' to your '+role+' in cash or by card where accepted.</span></span></label><label class="payopt disabled" aria-disabled="true"><input type="radio" name="pay" value="online" disabled><span><b>Pay online now <span class="coming-soon">Coming soon</span></b></span></label></div>'+
    '<button class="btn btn-primary btn-lg" type="submit">Confirm reservation</button><p class="hint">'+icon("shield")+'<span>You can cancel for free up to 24 hours before the ride from My bookings.</span></p></form>'+
    summaryHtml(l,q)+'</div></div>';
 }
